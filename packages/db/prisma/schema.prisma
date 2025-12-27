@@ -1,0 +1,39 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model inbound_messages {
+  id         String   @id @default(uuid())
+  update_id  BigInt   @unique
+  chat_id    BigInt
+  user_id    BigInt
+  message_id BigInt
+  text       String?
+  raw        Json
+  status     String   @default("RECEIVED")
+  created_at DateTime @default(now())
+  processed_at DateTime?
+  error      String?
+}
+
+model outbound_messages {
+  id         String   @id @default(uuid())
+  chat_id    BigInt
+  text       String
+  status     String   @default("PENDING")
+  telegram_message_id BigInt?
+  created_at DateTime @default(now())
+  sent_at    DateTime?
+  error      String?
+}

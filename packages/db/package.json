@@ -1,0 +1,17 @@
+{
+  "name": "@logline/db",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "pnpm --dir ../.. exec biome lint --config-path biome.json packages/db",
+    "typecheck": "pnpm --dir ../.. exec tsc -p packages/db/tsconfig.json --noEmit",
+    "db:generate": "prisma generate --schema=./prisma/schema.prisma",
+    "db:migrate": "prisma migrate dev --schema=./prisma/schema.prisma",
+    "db:deploy": "prisma migrate deploy --schema=./prisma/schema.prisma"
+  }
+}

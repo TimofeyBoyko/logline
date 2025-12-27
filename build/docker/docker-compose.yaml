@@ -1,0 +1,79 @@
+name: logline
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-logline}
+      POSTGRES_USER: ${POSTGRES_USER:-logline}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-logline}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-logline} -d ${POSTGRES_DB:-logline}" ]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  bot:
+    build:
+      context: ../..
+      dockerfile: build/docker/Dockerfile
+      args:
+        APP_NAME: bot
+    env_file:
+      - ../.env
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      REDIS_URL: ${REDIS_URL}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
+      BOT_WEBHOOK_SECRET: ${BOT_WEBHOOK_SECRET}
+      COMMANDS_QUEUE_NAME: ${COMMANDS_QUEUE_NAME:-commands}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "3002:3002"
+    command: [ "node", "apps/bot/dist/main.js" ]
+
+  worker:
+    build:
+      context: ../..
+      dockerfile: build/docker/Dockerfile
+      args:
+        APP_NAME: worker
+    env_file:
+      - ../.env
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      REDIS_URL: ${REDIS_URL}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+      COMMANDS_QUEUE_NAME: ${COMMANDS_QUEUE_NAME:-commands}
+      OUTBOUND_QUEUE_NAME: ${OUTBOUND_QUEUE_NAME:-outbound}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: [ "node", "apps/worker/dist/main.js" ]
+
+volumes:
+  pgdata:
+  redisdata:

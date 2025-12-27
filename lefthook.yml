@@ -1,0 +1,10 @@
+pre-push:
+  commands:
+    lint:
+      run: pnpm lint
+    typecheck:
+      run: pnpm typecheck
+    test:
+      run: pnpm test
+    test-e2e:
+      run: pnpm test:e2e

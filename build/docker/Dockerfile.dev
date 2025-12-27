@@ -1,0 +1,21 @@
+ARG NODE_VERSION=20
+
+FROM node:${NODE_VERSION}-alpine
+
+WORKDIR /repo
+ENV CI=1
+ENV NODE_ENV=development
+ENV CHOKIDAR_USEPOLLING=1
+
+RUN apk add --no-cache libc6-compat
+RUN corepack enable
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.json biome.json ./
+COPY apps/*/package.json ./apps/
+COPY packages/*/package.json ./packages/
+RUN pnpm install
+
+COPY . .
+
+ARG APP_NAME=bot
+CMD ["sh", "-c", "pnpm -C apps/${APP_NAME} start:dev"]
